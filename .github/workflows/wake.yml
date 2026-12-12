@@ -1,0 +1,40 @@
+name: Wake Streamlit App
+
+on:
+  schedule:
+    - cron: "0 */4 * * *"
+  workflow_dispatch:
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install selenium
+      - name: Visit app
+        env:
+          APP_URL: https://lite-vocabulary-unzqduhdelm2chapibiqjf.streamlit.app/
+        run: |
+          python - <<'EOF'
+          import os, time
+          from selenium import webdriver
+          from selenium.webdriver.common.by import By
+          from selenium.webdriver.chrome.options import Options
+
+          o = Options()
+          for a in ("--headless=new", "--no-sandbox", "--disable-dev-shm-usage"):
+              o.add_argument(a)
+          d = webdriver.Chrome(options=o)
+          d.get(os.environ["APP_URL"])
+          time.sleep(10)
+          btns = d.find_elements(By.XPATH, "//button[contains(., 'get this app back up')]")
+          if btns:
+              btns[0].click()
+              print("Woke the app")
+          else:
+              print("App already awake")
+          time.sleep(30)
+          d.quit()
+          EOF
